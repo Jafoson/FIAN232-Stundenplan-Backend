@@ -5,6 +5,7 @@ import de.bbs2wob.pixeldesaster.Stundenplan.exception.CSVImportException;
 import de.bbs2wob.pixeldesaster.Stundenplan.exception.InvalidFieldException;
 import de.bbs2wob.pixeldesaster.Stundenplan.exception.ValidationException;
 import de.bbs2wob.pixeldesaster.Stundenplan.model.Address;
+import de.bbs2wob.pixeldesaster.Stundenplan.model.Role;
 import de.bbs2wob.pixeldesaster.Stundenplan.model.User;
 import de.bbs2wob.pixeldesaster.Stundenplan.repository.AddressRepository;
 import de.bbs2wob.pixeldesaster.Stundenplan.repository.UserRepository;
@@ -32,6 +33,7 @@ import java.util.*;
 public class CSVImportService {
 
     private static final Logger log = LoggerFactory.getLogger(CSVImportService.class);
+    private RoleType[] roleTypes;
 
     private static final Set<String> ALLOWED_CONTENT_TYPES = new HashSet<>(Arrays.asList(
             "text/csv",
@@ -53,8 +55,11 @@ public class CSVImportService {
     @Autowired
     private BCryptPasswordEncoder passwordEncoder;
 
-    public ImportResult importCSV(MultipartFile file, Map<String, String> columnMapping) {
+    public ImportResult importCSV(MultipartFile file, Map<String, String> columnMapping, RoleType... roleTypes) {
+        this.roleTypes = roleTypes;
         validateFile(file);
+
+        System.out.println("ROLETYPES: " + this.roleTypes);
 
         ImportResult result = new ImportResult();
 
@@ -267,7 +272,7 @@ public class CSVImportService {
         userRepository.saveAll(users);
 
         // Rollen zuweisen
-        users.forEach(user -> roleAssignmentService.assignRolesToUser(user.getEmail(), RoleType.STUDENTS));
+        users.forEach(user -> roleAssignmentService.assignRolesToUser(user.getEmail(), roleTypes));
     }
 
     // Hilfsmethoden zur Überprüfung der Existenz von E-Mail und Adresse

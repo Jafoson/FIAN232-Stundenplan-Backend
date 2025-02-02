@@ -1,5 +1,6 @@
 package de.bbs2wob.pixeldesaster.Stundenplan.controller;
 
+import de.bbs2wob.pixeldesaster.Stundenplan.enums.RoleType;
 import de.bbs2wob.pixeldesaster.Stundenplan.result.ImportResult;
 import de.bbs2wob.pixeldesaster.Stundenplan.service.CSVImportService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,12 +21,26 @@ public class CSVImportController {
 
     @PostMapping("/students/import")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<String> importCSV(
+    public ResponseEntity<String> studentsImport(
             @RequestParam("file") MultipartFile file,
             @RequestParam Map<String, String> columnMapping) {
 
         try {
-            ImportResult result = csvImportService.importCSV(file, columnMapping);
+            ImportResult result = csvImportService.importCSV(file, columnMapping, RoleType.STUDENTS);
+            return ResponseEntity.ok(result.toString());
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body("Fehler beim Import: " + e.getMessage());
+        }
+    }
+
+    @PostMapping("/teacher/import")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<String> teacherImport(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam Map<String, String> columnMapping) {
+
+        try {
+            ImportResult result = csvImportService.importCSV(file, columnMapping, RoleType.TEACHER);
             return ResponseEntity.ok(result.toString());
         } catch (Exception e) {
             return ResponseEntity.status(500).body("Fehler beim Import: " + e.getMessage());
