@@ -1,7 +1,11 @@
 package de.bbs2wob.pixeldesaster.Stundenplan.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.Date;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "users")
@@ -12,8 +16,16 @@ public class User {
     private Long id;
 
     private String name;
+
     private String lastname;
+
     private String email;
+
+    @Column(name= "telefon_nummer")
+    private String telefonNummer;
+
+    @Column(name = "birth_date")
+    private Date birthDate;
 
     @Column(name = "encrypted_password")
     private String encryptedPassword;
@@ -24,12 +36,40 @@ public class User {
     @Column(name = "last_login")
     private LocalDateTime lastLogin;
 
+    @JsonProperty("Address")
+    @ManyToOne
+    @JoinColumn(name = "address_id") // Verknüpft mit der Spalte `address_id` in der User-Tabelle
+    private Address address;
+
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(
+            name = "user_roles",
+            joinColumns = @JoinColumn(name = "user_id"),
+            inverseJoinColumns = @JoinColumn(name = "role_id")
+    )
+    private Set<Role> roles = new HashSet<>();
+
     // Konstruktoren, Getter und Setter
     public User() {
         this.createdAt = LocalDateTime.now();  // Setze das Erstellungsdatum auf den aktuellen Zeitpunkt
     }
 
-    // Getter und Setter
+    public Date getBirthDate(){
+        return birthDate;
+    }
+
+    public String getTelefonNummer(){
+        return telefonNummer;
+    }
+
+    public void setTelefonNummer(String telefonNummer){
+        this.telefonNummer = telefonNummer;
+    }
+
+    public void setBirthDate(Date birthDate){
+        this.birthDate = birthDate;
+    }
+
     public Long getId() {
         return id;
     }
@@ -84,5 +124,21 @@ public class User {
 
     public void setLastLogin(LocalDateTime lastLogin) {
         this.lastLogin = lastLogin;
+    }
+
+    public Address getAddress() {
+        return address;
+    }
+
+    public void setAddress(Address address) {
+        this.address = address;
+    }
+
+    public Set<Role> getRoles() {
+        return roles;
+    }
+
+    public void setRoles(Set<Role> roles) {
+        this.roles = roles;
     }
 }
