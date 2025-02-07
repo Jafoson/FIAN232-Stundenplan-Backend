@@ -5,18 +5,16 @@ import de.bbs2wob.pixeldesaster.Stundenplan.exception.CSVImportException;
 import de.bbs2wob.pixeldesaster.Stundenplan.exception.InvalidFieldException;
 import de.bbs2wob.pixeldesaster.Stundenplan.exception.ValidationException;
 import de.bbs2wob.pixeldesaster.Stundenplan.model.Address;
-import de.bbs2wob.pixeldesaster.Stundenplan.model.Role;
 import de.bbs2wob.pixeldesaster.Stundenplan.model.User;
 import de.bbs2wob.pixeldesaster.Stundenplan.repository.AddressRepository;
 import de.bbs2wob.pixeldesaster.Stundenplan.repository.UserRepository;
 import de.bbs2wob.pixeldesaster.Stundenplan.result.ImportResult;
 import de.bbs2wob.pixeldesaster.Stundenplan.util.DateUtils;
-import de.bbs2wob.pixeldesaster.Stundenplan.error.ImportError;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -38,8 +36,7 @@ public class CSVImportService {
     private static final Set<String> ALLOWED_CONTENT_TYPES = new HashSet<>(Arrays.asList(
             "text/csv",
             "application/csv",
-            "application/vnd.ms-excel"
-    ));
+            "application/vnd.ms-excel"));
 
     private static final int BATCH_SIZE = 100;
 
@@ -53,7 +50,7 @@ public class CSVImportService {
     private RoleAssignmentService roleAssignmentService;
 
     @Autowired
-    private BCryptPasswordEncoder passwordEncoder;
+    private PasswordEncoder passwordEncoder;
 
     public ImportResult importCSV(MultipartFile file, Map<String, String> columnMapping, RoleType... roleTypes) {
         this.roleTypes = roleTypes;
@@ -97,7 +94,8 @@ public class CSVImportService {
     }
 
     @Transactional
-    private void processRecordsInBatches(List<CSVRecord> records, Map<String, String> columnMapping, ImportResult result) {
+    private void processRecordsInBatches(List<CSVRecord> records, Map<String, String> columnMapping,
+            ImportResult result) {
         List<Address> addressesToSave = new ArrayList<>();
         List<User> usersToSave = new ArrayList<>();
 
@@ -111,7 +109,8 @@ public class CSVImportService {
 
                 // Überspringe Zeilen mit zu wenigen Spalten
                 if (record.size() < columnMapping.size()) {
-                    log.error("Überspringe Zeile {}: Erwartete {} Spalten, aber nur {} gefunden", i + 1, columnMapping.size(), record.size());
+                    log.error("Überspringe Zeile {}: Erwartete {} Spalten, aber nur {} gefunden", i + 1,
+                            columnMapping.size(), record.size());
                     result.incrementFailureCount();
                     continue;
                 }
@@ -273,14 +272,5 @@ public class CSVImportService {
 
         // Rollen zuweisen
         users.forEach(user -> roleAssignmentService.assignRolesToUser(user.getEmail(), roleTypes));
-    }
-
-    // Hilfsmethoden zur Überprüfung der Existenz von E-Mail und Adresse
-    private Optional<User> findUserByEmail(String email) {
-        return userRepository.findByEmail(email);
-    }
-
-    private Optional<Address> findAddress(String street, String postalCode, String city) {
-        return addressRepository.findByStreetAndPostalCodeAndCity(street, postalCode, city);
     }
 }

@@ -1,54 +1,76 @@
 package de.bbs2wob.pixeldesaster.Stundenplan.security;
 
-
 import io.jsonwebtoken.*;
-import io.jsonwebtoken.security.Keys;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
-import java.security.Key;
 import java.util.Date;
 
-@Component
+@Service
 public class JwtUtil {
 
-    private static final String SECRET_KEY = "your-very-secret-key-your-very-secret-key";
-    private static final long ACCESS_TOKEN_EXPIRATION = 1000 * 60 * 180; // 15 Minuten
-    private static final long REFRESH_TOKEN_EXPIRATION = 1000 * 60 * 60 * 24; // 1 Tag
+    private final SecretKey key = Jwts.SIG.HS256.key().build();
+    private long accessTokenExpiration = 24 * 60 * 60 * 1000; // 24 Stunden Standard
+    private long refreshTokenExpiration = 7 * 24 * 60 * 60 * 1000; // 7 Tage Standard
 
-    private final Key key = Keys.hmacShaKeyFor(SECRET_KEY.getBytes());
+    public void setAccessTokenExpiration(long milliseconds) {
+        this.accessTokenExpiration = milliseconds;
+    }
+
+    public void setRefreshTokenExpiration(long milliseconds) {
+        this.refreshTokenExpiration = milliseconds;
+    }
 
     public String generateAccessToken(String username, String role) {
+        if (username == null || role == null) {
+            throw new IllegalArgumentException("Username and role cannot be null");
+        }
         return Jwts.builder()
-                .setSubject(username)
-                .claim("role", role) // Rolle hinzufügen
-                .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + ACCESS_TOKEN_EXPIRATION))
-                .signWith(key, SignatureAlgorithm.HS256)
+                .subject(username)
+                .claim("role", role)
+                .claim("type", "ACCESS")
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + accessTokenExpiration))
+                .signWith(key)
                 .compact();
     }
 
-
-    public String generateRefreshToken(String username) {
+    public String generateRefreshToken(String username, String role) {
+        if (username == null || role == null) {
+            throw new IllegalArgumentException("Username and role cannot be null");
+        }
         return Jwts.builder()
-                .setSubject(username)
-                .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + REFRESH_TOKEN_EXPIRATION))
-                .signWith(key, SignatureAlgorithm.HS256)
+                .subject(username)
+                .claim("role", role)
+                .claim("type", "REFRESH")
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + refreshTokenExpiration))
+                .signWith(key)
                 .compact();
     }
 
     public Claims validateToken(String token) {
+        if (token == null) {
+            throw new IllegalArgumentException("Token cannot be null");
+        }
         try {
-            return Jwts.parser().verifyWith((SecretKey) key).build().parseSignedClaims(token).getPayload();
+            return Jwts.parser()
+                    .verifyWith(key)
+                    .build()
+                    .parseSignedClaims(token)
+                    .getPayload();
+        } catch (ExpiredJwtException e) {
+            throw e;
         } catch (JwtException e) {
             throw new IllegalArgumentException("Invalid JWT token");
         }
     }
 
-
     public String extractRole(String token) {
         return validateToken(token).get("role", String.class);
     }
 
+    public String extractUsername(String token) {
+        return validateToken(token).getSubject();
+    }
 }

@@ -30,14 +30,21 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll() // Auth-Endpoints sind offen
+                        .requestMatchers("/swagger-ui/**").permitAll() // Swagger UI erlauben
+                        .requestMatchers("/v3/api-docs/**").permitAll() // OpenAPI Docs erlauben
                         .requestMatchers("/api/admin/**").hasRole(RoleType.ADMIN.name()) // Nur Admins erlaubt
                         .anyRequest().authenticated() // Alle anderen Endpunkte erfordern Authentifizierung
                 )
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class); // JWT-Filter einfügen
+                .exceptionHandling(handling -> handling
+                        .authenticationEntryPoint((_, response, _) -> {
+                            response.setStatus(401);
+                            response.getWriter().write("Unauthorized");
+                        }))
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class); // JWT-Filter
+                                                                                                       // einfügen
 
         return http.build();
     }
-
 
     @Bean
     public PasswordEncoder passwordEncoder() {

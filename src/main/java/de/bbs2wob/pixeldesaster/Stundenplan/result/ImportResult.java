@@ -5,7 +5,6 @@ import de.bbs2wob.pixeldesaster.Stundenplan.error.ImportError;
 import java.util.ArrayList;
 import java.util.List;
 
-@lombok.Data
 public class ImportResult {
     private int successCount = 0;
     private int failureCount = 0;
@@ -21,5 +20,17 @@ public class ImportResult {
 
     public void addError(ImportError error) {
         errors.add(error);
+    }
+
+    public int getSuccessCount() {
+        return successCount;
+    }
+
+    public int getFailureCount() {
+        return failureCount;
+    }
+
+    public List<ImportError> getErrors() {
+        return errors;
     }
 }

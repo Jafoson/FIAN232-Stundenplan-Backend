@@ -1,7 +1,6 @@
 package de.bbs2wob.pixeldesaster.Stundenplan.model;
 
 import jakarta.persistence.*;
-import java.util.List;
 import java.util.Set;
 
 @Entity
@@ -15,32 +14,20 @@ public class ClassEntity {
     private String name;
 
     @ManyToMany
-    @JoinTable(
-            name = "class_teachers",
-            joinColumns = @JoinColumn(name = "class_id"),
-            inverseJoinColumns = @JoinColumn(name = "user_id")
-    )
+    @JoinTable(name = "class_teachers", joinColumns = @JoinColumn(name = "class_id"), inverseJoinColumns = @JoinColumn(name = "user_id"))
     private Set<User> teachers;
 
     @ManyToMany
-    @JoinTable(
-            name = "class_students",
-            joinColumns = @JoinColumn(name = "class_id"),
-            inverseJoinColumns = @JoinColumn(name = "user_id")
-    )
+    @JoinTable(name = "class_students", joinColumns = @JoinColumn(name = "class_id"), inverseJoinColumns = @JoinColumn(name = "user_id"))
     private Set<User> students;
 
     @ManyToMany
-    @JoinTable(
-            name = "class_courses",
-            joinColumns = @JoinColumn(name = "class_id"),
-            inverseJoinColumns = @JoinColumn(name = "course_id")
-    )
+    @JoinTable(name = "class_courses", joinColumns = @JoinColumn(name = "class_id"), inverseJoinColumns = @JoinColumn(name = "course_id"))
     private Set<Course> courses;
 
     // 🔹 Konstruktoren
-    public ClassEntity() {}
-
+    public ClassEntity() {
+    }
 
     // 🔹 Getter & Setter
     public Long getId() {
