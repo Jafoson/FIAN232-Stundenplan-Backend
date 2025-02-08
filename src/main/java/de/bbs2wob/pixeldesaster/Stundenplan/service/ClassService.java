@@ -20,50 +20,58 @@ import java.util.stream.Collectors;
 @Service
 public class ClassService {
 
-    @Autowired
-    private ClassRepository classRepository;
+        @Autowired
+        private ClassRepository classRepository;
 
-    @Autowired
-    private UserRepository userRepository;
+        @Autowired
+        private UserRepository userRepository;
 
-    public List<ClassEntity> getAllClasses() {
-        List<ClassEntity> classes = classRepository.findAll();
-        return classes;
-    }
+        public List<ClassEntity> getAllClasses() {
+                List<ClassEntity> classes = classRepository.findAll();
+                return classes;
+        }
 
-    public List<ClassEntity> getDividedClasses() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        UserDetails userDetails = (UserDetails) authentication.getPrincipal();
-        String username = userDetails.getUsername();
+        public List<ClassEntity> getDividedClasses() {
+                Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+                UserDetails userDetails = (UserDetails) authentication.getPrincipal();
+                String username = userDetails.getUsername();
 
-        User user = userRepository.findByEmail(username)
-                .orElseThrow(() -> new UsernameNotFoundException("Benutzer nicht gefunden"));
+                User user = userRepository.findByEmail(username)
+                                .orElseThrow(() -> new UsernameNotFoundException("Benutzer nicht gefunden"));
 
-        // Für Lehrer und Schüler nur die zugewiesenen Klassen zurückgeben
-        return classRepository.findClassesForUser(user.getId());
-    }
+                // Für Lehrer und Schüler nur die zugewiesenen Klassen zurückgeben
+                return classRepository.findClassesForUser(user.getId());
+        }
 
-    public ClassEntity createClass(ClassEntity classEntity) {
-        return classRepository.save(classEntity);
-    }
+        public ClassEntity createClass(ClassEntity classEntity) {
+                return classRepository.save(classEntity);
+        }
 
-    public ClassEntity updateClass(Long id, ClassRequest request) {
-        ClassEntity classToUpdate = classRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Klasse nicht gefunden"));
-        classToUpdate.setName(request.getName());
+        public ClassEntity updateClass(Long id, ClassRequest request) {
+                ClassEntity classToUpdate = classRepository.findById(id)
+                                .orElseThrow(() -> new EntityNotFoundException("Klasse nicht gefunden"));
+                classToUpdate.setName(request.getName());
 
-        Set<User> teachers = request.getTeachers().stream()
-                .map(teacherId -> userRepository.findById(teacherId)
-                        .orElseThrow(() -> new EntityNotFoundException("Lehrer nicht gefunden: " + teacherId)))
-                .collect(Collectors.toSet());
+                Set<User> teachers = request.getTeachers().stream()
+                                .map(teacherId -> userRepository.findById(teacherId)
+                                                .orElseThrow(() -> new EntityNotFoundException(
+                                                                "Lehrer nicht gefunden: " + teacherId)))
+                                .collect(Collectors.toSet());
 
-        Set<User> students = request.getStudents().stream()
-                .map(studentId -> userRepository.findById(studentId)
-                        .orElseThrow(() -> new EntityNotFoundException("Schüler nicht gefunden: " + studentId)))
-                .collect(Collectors.toSet());
+                Set<User> students = request.getStudents().stream()
+                                .map(studentId -> userRepository.findById(studentId)
+                                                .orElseThrow(() -> new EntityNotFoundException(
+                                                                "Schüler nicht gefunden: " + studentId)))
+                                .collect(Collectors.toSet());
 
-        classToUpdate.setTeachers(teachers);
-        classToUpdate.setStudents(students);
-        return classRepository.save(classToUpdate);
-    }
+                classToUpdate.setTeachers(teachers);
+                classToUpdate.setStudents(students);
+                return classRepository.save(classToUpdate);
+        }
+
+        public void deleteClass(Long id) {
+                classRepository.findById(id)
+                                .orElseThrow(() -> new EntityNotFoundException("Klasse nicht gefunden"));
+                classRepository.deleteById(id);
+        }
 }

@@ -39,18 +39,21 @@ public class LessonTest {
         String name = "Mathematik";
         LocalDateTime startzeit = LocalDateTime.now();
         LocalDateTime endzeit = startzeit.plusHours(2);
+        boolean isCancelled = false;
 
         // Setzen der Werte
         lesson.setId(id);
         lesson.setName(name);
         lesson.setStartzeit(startzeit);
         lesson.setEndzeit(endzeit);
+        lesson.setCancelled(isCancelled);
 
         // Überprüfung der Werte
         assertEquals(id, lesson.getId());
         assertEquals(name, lesson.getName());
         assertEquals(startzeit, lesson.getStartzeit());
         assertEquals(endzeit, lesson.getEndzeit());
+        assertFalse(lesson.isCancelled());
     }
 
     /**
@@ -89,13 +92,13 @@ public class LessonTest {
         // Ersatzlehrer vorbereiten
         teacher.setName("Max Mustermann");
         teacher.setEmail("max@schule.de");
-        Set<User> ersatzLehrer = new HashSet<>();
-        ersatzLehrer.add(teacher);
+        Set<User> substituteTeachers = new HashSet<>();
+        substituteTeachers.add(teacher);
 
         // Ersatzlehrer setzen und überprüfen
-        lesson.setErsatzLehrer(ersatzLehrer);
-        assertEquals(1, lesson.getErsatzLehrer().size());
-        assertTrue(lesson.getErsatzLehrer().contains(teacher));
+        lesson.setSubstituteTeachers(substituteTeachers);
+        assertEquals(1, lesson.getSubstituteTeachers().size());
+        assertTrue(lesson.getSubstituteTeachers().contains(teacher));
     }
 
     /**
@@ -109,16 +112,16 @@ public class LessonTest {
         User teacher2 = new User();
         teacher2.setName("Erika Musterfrau");
 
-        Set<User> ersatzLehrer = new HashSet<>();
-        ersatzLehrer.add(teacher1);
-        ersatzLehrer.add(teacher2);
+        Set<User> substituteTeachers = new HashSet<>();
+        substituteTeachers.add(teacher1);
+        substituteTeachers.add(teacher2);
 
         // Ersatzlehrer setzen und überprüfen
-        lesson.setErsatzLehrer(ersatzLehrer);
-        assertEquals(2, lesson.getErsatzLehrer().size());
-        assertTrue(lesson.getErsatzLehrer().stream()
+        lesson.setSubstituteTeachers(substituteTeachers);
+        assertEquals(2, lesson.getSubstituteTeachers().size());
+        assertTrue(lesson.getSubstituteTeachers().stream()
                 .anyMatch(t -> t.getName().equals("Max Mustermann")));
-        assertTrue(lesson.getErsatzLehrer().stream()
+        assertTrue(lesson.getSubstituteTeachers().stream()
                 .anyMatch(t -> t.getName().equals("Erika Musterfrau")));
     }
 
@@ -154,5 +157,22 @@ public class LessonTest {
         // Überprüfen, dass Endzeit nach Startzeit liegt
         assertTrue(lesson.getStartzeit().isBefore(LocalDateTime.now().plusSeconds(1)));
         assertFalse(lesson.getEndzeit().isAfter(lesson.getStartzeit()));
+    }
+
+    /**
+     * Testet das Setzen und Aufheben einer Unterrichtsstunden-Absage.
+     */
+    @Test
+    void testLessonCancellation() {
+        // Initial nicht abgesagt
+        assertFalse(lesson.isCancelled());
+
+        // Unterricht absagen
+        lesson.setCancelled(true);
+        assertTrue(lesson.isCancelled());
+
+        // Absage aufheben
+        lesson.setCancelled(false);
+        assertFalse(lesson.isCancelled());
     }
 }

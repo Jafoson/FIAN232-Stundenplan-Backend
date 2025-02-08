@@ -22,10 +22,13 @@ public class RoleAssignmentService {
     /**
      * Weise einem Benutzer eine oder mehrere Rollen zu.
      *
-     * @param userEmail Die E-Mail des Benutzers, dem Rollen zugewiesen werden sollen.
-     * @param roleTypes Die Namen der Rollen, die dem Benutzer zugewiesen werden sollen.
+     * @param userEmail Die E-Mail des Benutzers, dem Rollen zugewiesen werden
+     *                  sollen.
+     * @param roleTypes Die Namen der Rollen, die dem Benutzer zugewiesen werden
+     *                  sollen.
      * @return Der aktualisierte Benutzer.
-     * @throws RuntimeException Wenn der Benutzer oder eine Rolle nicht gefunden wird.
+     * @throws RuntimeException Wenn der Benutzer oder eine Rolle nicht gefunden
+     *                          wird.
      */
     public User assignRolesToUser(String userEmail, RoleType... roleTypes) {
         // Benutzer anhand der E-Mail suchen

@@ -1,7 +1,6 @@
 package de.bbs2wob.pixeldesaster.Stundenplan.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import de.bbs2wob.pixeldesaster.Stundenplan.config.SecurityConfig;
 import de.bbs2wob.pixeldesaster.Stundenplan.config.TestConfig;
 import de.bbs2wob.pixeldesaster.Stundenplan.dto.ClassRequest;
 import de.bbs2wob.pixeldesaster.Stundenplan.model.ClassEntity;
@@ -9,11 +8,12 @@ import de.bbs2wob.pixeldesaster.Stundenplan.service.ClassService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Arrays;
@@ -25,8 +25,9 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(ClassController.class)
-@Import({ TestConfig.class, SecurityConfig.class })
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestConfig.class)
 class ClassControllerTest {
 
     @Autowired
@@ -35,7 +36,7 @@ class ClassControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockitoBean
+    @MockBean
     private ClassService classService;
 
     private ClassEntity testClass;
@@ -66,7 +67,7 @@ class ClassControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = { "STUDENTS", "TEACHERS" })
+    @WithMockUser(roles = { "STUDENTS", "TEACHER" })
     void getDividedClasses_ShouldReturnClasses() throws Exception {
         List<ClassEntity> classes = Arrays.asList(testClass);
         when(classService.getDividedClasses()).thenReturn(classes);
@@ -114,5 +115,12 @@ class ClassControllerTest {
     void getAllClasses_ShouldReturnUnauthorizedForNoUser() throws Exception {
         mockMvc.perform(get("/api/schedule/classes/get/all"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void deleteClass_ShouldDeleteClass() throws Exception {
+        mockMvc.perform(delete("/api/schedule/classes/delete/1"))
+                .andExpect(status().isOk());
     }
 }

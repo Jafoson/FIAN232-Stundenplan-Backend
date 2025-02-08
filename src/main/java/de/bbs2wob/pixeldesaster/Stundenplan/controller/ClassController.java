@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -53,7 +54,7 @@ public class ClassController {
             @ApiResponse(responseCode = "403", description = "Nicht autorisiert")
     })
     @GetMapping("/get/divided")
-    @PreAuthorize("hasAnyRole('STUDENTS', 'TEACHERS')")
+    @PreAuthorize("hasAnyRole('STUDENTS', 'TEACHER')")
     public ResponseEntity<List<ClassEntity>> getDividedClasses() {
         List<ClassEntity> classes = classService.getDividedClasses();
         return ResponseEntity.ok(classes);
@@ -84,4 +85,18 @@ public class ClassController {
         ClassEntity updatedClass = classService.updateClass(id, classRequest);
         return ResponseEntity.ok(updatedClass);
     }
+
+    @Operation(summary = "Klasse löschen", description = "Löscht eine bestehende Schulklasse")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Klasse erfolgreich gelöscht"),
+            @ApiResponse(responseCode = "401", description = "Nicht authentifiziert"),
+            @ApiResponse(responseCode = "403", description = "Nicht autorisiert")
+    })
+    @DeleteMapping("/delete/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> deleteClass(@PathVariable Long id) {
+        classService.deleteClass(id);
+        return ResponseEntity.ok().build();
+    }
+
 }
