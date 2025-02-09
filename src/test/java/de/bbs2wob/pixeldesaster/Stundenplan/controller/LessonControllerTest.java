@@ -1,255 +1,261 @@
-// package de.bbs2wob.pixeldesaster.Stundenplan.controller;
+package de.bbs2wob.pixeldesaster.Stundenplan.controller;
 
-// import com.fasterxml.jackson.databind.ObjectMapper;
-// import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-// import de.bbs2wob.pixeldesaster.Stundenplan.config.SecurityConfig;
-// import de.bbs2wob.pixeldesaster.Stundenplan.config.TestConfig;
-// import de.bbs2wob.pixeldesaster.Stundenplan.model.*;
-// import de.bbs2wob.pixeldesaster.Stundenplan.repository.*;
-// import de.bbs2wob.pixeldesaster.Stundenplan.service.*;
-// import jakarta.persistence.EntityNotFoundException;
-// import org.junit.jupiter.api.BeforeEach;
-// import org.junit.jupiter.api.Test;
-// import org.springframework.beans.factory.annotation.Autowired;
-// import
-// org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-// import org.springframework.boot.test.context.SpringBootTest;
-// import org.springframework.boot.test.mock.mockito.MockBean;
-// import org.springframework.context.annotation.Import;
-// import org.springframework.http.MediaType;
-// import org.springframework.security.test.context.support.WithMockUser;
-// import org.springframework.test.web.servlet.MockMvc;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import de.bbs2wob.pixeldesaster.Stundenplan.config.TestConfig;
+import de.bbs2wob.pixeldesaster.Stundenplan.enums.RoleType;
+import de.bbs2wob.pixeldesaster.Stundenplan.model.*;
+import de.bbs2wob.pixeldesaster.Stundenplan.repository.CourseRepository;
+import de.bbs2wob.pixeldesaster.Stundenplan.repository.LessonRepository;
+import de.bbs2wob.pixeldesaster.Stundenplan.repository.UserRepository;
+import de.bbs2wob.pixeldesaster.Stundenplan.service.LessonSecurityService;
+import de.bbs2wob.pixeldesaster.Stundenplan.service.LessonService;
+import jakarta.persistence.EntityNotFoundException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.mockito.junit.jupiter.MockitoExtension;
 
-// import java.time.LocalDateTime;
-// import java.util.*;
+import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
-// import static org.mockito.ArgumentMatchers.any;
-// import static org.mockito.ArgumentMatchers.anyLong;
-// import static org.mockito.Mockito.*;
-// import static
-// org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-// import static
-// org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-// @SpringBootTest
-// @AutoConfigureMockMvc
-// @Import({ TestConfig.class})
-// public class LessonControllerTest {
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestConfig.class)
+@ExtendWith(MockitoExtension.class)
+class LessonControllerTest extends BaseControllerTest {
 
-// @Autowired
-// private MockMvc mockMvc;
+        @Autowired
+        private MockMvc mockMvc;
 
-// @MockBean
-// private LessonService lessonService;
+        @MockitoBean
+        private LessonService lessonService;
 
-// @MockBean
-// private LessonSecurityService lessonSecurityService;
+        @MockitoBean
+        private LessonSecurityService lessonSecurityService;
 
-// @MockBean
-// private UserRepository userRepository;
+        @MockitoBean
+        private UserRepository userRepository;
 
-// @MockBean
-// private CourseRepository courseRepository;
+        @MockitoBean
+        private CourseRepository courseRepository;
 
-// @MockBean
-// private LessonRepository lessonRepository;
+        @MockitoBean
+        private LessonRepository lessonRepository;
 
-// private ObjectMapper objectMapper;
-// private User testUser;
-// private Course testCourse;
-// private Lesson testLesson;
-// private Room testRoom;
+        @InjectMocks
+        private LessonController lessonController;
 
-// @BeforeEach
-// void setUp() {
-// objectMapper = new ObjectMapper();
-// objectMapper.registerModule(new JavaTimeModule());
+        private ObjectMapper objectMapper;
+        private User testTeacher;
+        private User testStudent;
+        private Course testCourse;
+        private Lesson testLesson;
+        private Room testRoom;
 
-// testUser = new User();
-// testUser.setId(1L);
-// testUser.setEmail("lehrer@test.de");
-// testUser.setName("Test");
-// testUser.setLastname("Lehrer");
+        @BeforeEach
+        void setUp() {
+                objectMapper = new ObjectMapper();
+                objectMapper.registerModule(new JavaTimeModule());
 
-// Role teacherRole = new Role();
-// teacherRole.setId(1L);
-// teacherRole.setName("TEACHER");
-// Set<Role> roles = new HashSet<>();
-// roles.add(teacherRole);
-// testUser.setRoles(roles);
+                // Lehrer erstellen
+                testTeacher = new User();
+                testTeacher.setId(1L);
+                testTeacher.setName("Max Mustermann");
+                testTeacher.setEmail("lehrer@test.de");
+                Role teacherRole = new Role();
+                teacherRole.setId(1L);
+                teacherRole.setName(RoleType.TEACHER.name());
+                Set<Role> teacherRoles = new HashSet<>();
+                teacherRoles.add(teacherRole);
+                testTeacher.setRoles(teacherRoles);
 
-// testRoom = new Room();
-// testRoom.setId(1L);
-// testRoom.setLocation("R101");
+                // Schüler erstellen
+                testStudent = new User();
+                testStudent.setId(2L);
+                testStudent.setName("Erika Musterfrau");
+                testStudent.setEmail("student@test.de");
+                Role studentRole = new Role();
+                studentRole.setId(2L);
+                studentRole.setName(RoleType.STUDENTS.name());
+                Set<Role> studentRoles = new HashSet<>();
+                studentRoles.add(studentRole);
+                testStudent.setRoles(studentRoles);
 
-// testCourse = new Course();
-// testCourse.setId(1L);
-// testCourse.setName("Mathematik");
-// Set<User> teachers = new HashSet<>();
-// teachers.add(testUser);
-// testCourse.setTeachers(teachers);
+                testRoom = new Room();
+                testRoom.setId(1L);
+                testRoom.setLocation("R101");
 
-// testLesson = new Lesson();
-// testLesson.setId(1L);
-// testLesson.setName("Mathematik Stunde 1");
-// testLesson.setCourse(testCourse);
-// testLesson.setRoom(testRoom);
-// testLesson.setStartzeit(LocalDateTime.now());
-// testLesson.setEndzeit(LocalDateTime.now().plusHours(1));
-// testLesson.setCancelled(false);
+                testCourse = new Course();
+                testCourse.setId(1L);
+                testCourse.setName("Mathematik");
+                Set<User> teachers = new HashSet<>();
+                teachers.add(testTeacher);
+                testCourse.setTeachers(teachers);
+                Set<User> students = new HashSet<>();
+                students.add(testStudent);
+                testCourse.setStudents(students);
 
-// when(userRepository.findByEmail(anyString())).thenReturn(Optional.of(testUser));
-// when(courseRepository.findById(anyLong())).thenReturn(Optional.of(testCourse));
-// when(lessonRepository.findById(anyLong())).thenReturn(Optional.of(testLesson));
-// when(lessonSecurityService.isTeacherInCourse(anyLong())).thenReturn(true);
-// when(lessonSecurityService.isTeacherInLesson(anyLong())).thenReturn(true);
-// }
+                testLesson = new Lesson();
+                testLesson.setId(1L);
+                testLesson.setName("Mathematik Stunde 1");
+                testLesson.setCourse(testCourse);
+                testLesson.setRoom(testRoom);
+                testLesson.setStartzeit(LocalDateTime.now());
+                testLesson.setEndzeit(LocalDateTime.now().plusHours(1));
+                testLesson.setCancelled(false);
 
-// @Test
-// @WithMockUser(roles = "ADMIN")
-// void getAllLessons_AsAdmin_ShouldReturnLessons() throws Exception {
-// List<Lesson> lessons = Collections.singletonList(testLesson);
-// when(lessonService.getAllLessons()).thenReturn(lessons);
+                when(userRepository.findByEmail("lehrer@test.de")).thenReturn(Optional.of(testTeacher));
+                when(userRepository.findByEmail("student@test.de")).thenReturn(Optional.of(testStudent));
+                when(courseRepository.findById(1L)).thenReturn(Optional.of(testCourse));
+                when(lessonRepository.findById(1L)).thenReturn(Optional.of(testLesson));
+                when(lessonSecurityService.isTeacherInCourse(anyLong())).thenReturn(true);
+                when(lessonSecurityService.isTeacherInLesson(anyLong())).thenReturn(true);
+        }
 
-// mockMvc.perform(get("/api/schedule/lessons/get/all"))
-// .andExpect(status().isOk())
-// .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-// .andExpect(jsonPath("$[0].id").value(testLesson.getId()))
-// .andExpect(jsonPath("$[0].name").value(testLesson.getName()))
-// .andExpect(jsonPath("$[0].cancelled").value(testLesson.isCancelled()));
+        @Test
+        void getAllLessons_AsAdmin_ShouldReturnLessons() throws Exception {
+                when(lessonService.getAllLessons()).thenReturn(List.of(testLesson));
 
-// verify(lessonService, times(1)).getAllLessons();
-// }
+                mockMvc.perform(get("/api/schedule/lessons/get/all")
+                                .header("Authorization", getAdminToken()))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$[0].id").value(testLesson.getId()))
+                                .andExpect(jsonPath("$[0].name").value(testLesson.getName()));
+        }
 
-// @Test
-// @WithMockUser(roles = "TEACHER")
-// void getAssignedLessons_AsTeacher_ShouldReturnLessons() throws Exception {
-// List<Lesson> lessons = Collections.singletonList(testLesson);
-// when(lessonService.getAssignedLessons()).thenReturn(lessons);
+        @Test
+        void getAssignedLessons_AsTeacher_ShouldReturnLessons() throws Exception {
+                when(lessonService.getAssignedLessons()).thenReturn(List.of(testLesson));
 
-// mockMvc.perform(get("/api/schedule/lessons/get/assigned"))
-// .andExpect(status().isOk())
-// .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-// .andExpect(jsonPath("$[0].id").value(testLesson.getId()))
-// .andExpect(jsonPath("$[0].name").value(testLesson.getName()))
-// .andExpect(jsonPath("$[0].course.id").value(testCourse.getId()));
+                mockMvc.perform(get("/api/schedule/lessons/get/assigned")
+                                .header("Authorization", getTeacherToken()))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$[0].id").value(testLesson.getId()))
+                                .andExpect(jsonPath("$[0].name").value(testLesson.getName()));
+        }
 
-// verify(lessonService, times(1)).getAssignedLessons();
-// }
+        @Test
+        void getAssignedLessons_AsStudent_ShouldReturnLessons() throws Exception {
+                when(lessonService.getAssignedLessons()).thenReturn(List.of(testLesson));
 
-// @Test
-// @WithMockUser(roles = "STUDENTS")
-// void getAssignedLessons_AsStudent_ShouldReturnForbidden() throws Exception {
-// mockMvc.perform(get("/api/schedule/lessons/get/assigned"))
-// .andExpect(status().isForbidden());
+                mockMvc.perform(get("/api/schedule/lessons/get/assigned")
+                                .header("Authorization", getStudentToken()))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$[0].id").value(testLesson.getId()))
+                                .andExpect(jsonPath("$[0].name").value(testLesson.getName()));
+        }
 
-// verify(lessonService, never()).getAssignedLessons();
-// }
+        @Test
+        void createLesson_AsAdmin_ShouldCreateLesson() throws Exception {
+                when(lessonService.createLesson(any(Lesson.class))).thenReturn(testLesson);
 
-// @Test
-// @WithMockUser(roles = "ADMIN")
-// void createLesson_AsAdmin_ShouldCreateLesson() throws Exception {
-// when(lessonService.createLesson(any(Lesson.class))).thenReturn(testLesson);
+                mockMvc.perform(post("/api/schedule/lessons/create")
+                                .header("Authorization", getAdminToken())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(testLesson)))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.id").value(testLesson.getId()))
+                                .andExpect(jsonPath("$.name").value(testLesson.getName()));
+        }
 
-// mockMvc.perform(post("/api/schedule/lessons/create")
-// .contentType(MediaType.APPLICATION_JSON)
-// .content(objectMapper.writeValueAsString(testLesson)))
-// .andExpect(status().isOk())
-// .andExpect(jsonPath("$.id").value(testLesson.getId()))
-// .andExpect(jsonPath("$.name").value(testLesson.getName()))
-// .andExpect(jsonPath("$.course.id").value(testCourse.getId()))
-// .andExpect(jsonPath("$.room.id").value(testRoom.getId()));
+        @Test
+        void createLesson_AsTeacher_WithPermission_ShouldCreateLesson() throws Exception {
+                when(lessonService.createLesson(any(Lesson.class))).thenReturn(testLesson);
+                when(lessonSecurityService.isTeacherInCourse(anyLong())).thenReturn(true);
 
-// verify(lessonService, times(1)).createLesson(any(Lesson.class));
-// }
+                mockMvc.perform(post("/api/schedule/lessons/create")
+                                .header("Authorization", getTeacherToken())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(testLesson)))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.id").value(testLesson.getId()))
+                                .andExpect(jsonPath("$.name").value(testLesson.getName()));
+        }
 
-// @Test
-// @WithMockUser(roles = "TEACHER")
-// void createLesson_AsTeacher_WithPermission_ShouldCreateLesson() throws
-// Exception {
-// when(lessonService.createLesson(any(Lesson.class))).thenReturn(testLesson);
-// when(lessonSecurityService.isTeacherInCourse(anyLong())).thenReturn(true);
+        @Test
+        void createLesson_AsTeacher_WithoutPermission_ShouldReturnForbidden() throws Exception {
+                when(lessonSecurityService.isTeacherInCourse(anyLong())).thenReturn(false);
 
-// mockMvc.perform(post("/api/schedule/lessons/create")
-// .contentType(MediaType.APPLICATION_JSON)
-// .content(objectMapper.writeValueAsString(testLesson)))
-// .andExpect(status().isOk())
-// .andExpect(jsonPath("$.id").value(testLesson.getId()));
+                mockMvc.perform(post("/api/schedule/lessons/create")
+                                .header("Authorization", getTeacherToken())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(testLesson)))
+                                .andExpect(status().isForbidden());
+        }
 
-// verify(lessonSecurityService, times(1)).isTeacherInCourse(anyLong());
-// verify(lessonService, times(1)).createLesson(any(Lesson.class));
-// }
+        @Test
+        void updateLesson_WithInvalidId_ShouldReturnNotFound() throws Exception {
+                when(lessonService.updateLesson(eq(999L), any(Lesson.class)))
+                                .thenThrow(new EntityNotFoundException("Unterrichtsstunde nicht gefunden"));
 
-// @Test
-// @WithMockUser(roles = "TEACHER")
-// void createLesson_AsTeacher_WithoutPermission_ShouldReturnForbidden() throws
-// Exception {
-// when(lessonSecurityService.isTeacherInCourse(anyLong())).thenReturn(false);
+                mockMvc.perform(put("/api/schedule/lessons/update/999")
+                                .header("Authorization", getAdminToken())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(testLesson)))
+                                .andExpect(status().isNotFound());
+        }
 
-// mockMvc.perform(post("/api/schedule/lessons/create")
-// .contentType(MediaType.APPLICATION_JSON)
-// .content(objectMapper.writeValueAsString(testLesson)))
-// .andExpect(status().isForbidden());
+        @Test
+        void cancelLesson_AsAdmin_ShouldCancelLesson() throws Exception {
+                testLesson.setCancelled(true);
+                when(lessonService.cancelLesson(anyLong())).thenReturn(testLesson);
 
-// verify(lessonService, never()).createLesson(any(Lesson.class));
-// }
+                mockMvc.perform(put("/api/schedule/lessons/cancel/1")
+                                .header("Authorization", getAdminToken()))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.cancelled").value(true));
+        }
 
-// @Test
-// @WithMockUser(roles = "ADMIN")
-// void updateLesson_WithInvalidId_ShouldReturnNotFound() throws Exception {
-// when(lessonService.updateLesson(anyLong(), any(Lesson.class)))
-// .thenThrow(new EntityNotFoundException("Unterrichtsstunde nicht gefunden"));
+        @Test
+        void cancelLesson_AsTeacher_WithoutPermission_ShouldReturnForbidden() throws Exception {
+                when(lessonSecurityService.isTeacherInLesson(anyLong())).thenReturn(false);
 
-// mockMvc.perform(put("/api/schedule/lessons/update/999")
-// .contentType(MediaType.APPLICATION_JSON)
-// .content(objectMapper.writeValueAsString(testLesson)))
-// .andExpect(status().isNotFound());
-// }
+                mockMvc.perform(put("/api/schedule/lessons/cancel/1")
+                                .header("Authorization", getTeacherToken()))
+                                .andExpect(status().isForbidden());
+        }
 
-// @Test
-// @WithMockUser(roles = "ADMIN")
-// void cancelLesson_AsAdmin_ShouldCancelLesson() throws Exception {
-// testLesson.setCancelled(true);
-// when(lessonService.cancelLesson(anyLong())).thenReturn(testLesson);
+        @Test
+        void getAllEndpoints_WithoutAuth_ShouldReturnUnauthorized() throws Exception {
+                mockMvc.perform(get("/api/schedule/lessons/get/all"))
+                                .andExpect(status().isUnauthorized());
 
-// mockMvc.perform(put("/api/schedule/lessons/cancel/1"))
-// .andExpect(status().isOk())
-// .andExpect(jsonPath("$.cancelled").value(true));
+                mockMvc.perform(get("/api/schedule/lessons/get/assigned"))
+                                .andExpect(status().isUnauthorized());
 
-// verify(lessonService, times(1)).cancelLesson(anyLong());
-// }
+                mockMvc.perform(post("/api/schedule/lessons/create")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(testLesson)))
+                                .andExpect(status().isUnauthorized());
 
-// @Test
-// @WithMockUser(roles = "TEACHER")
-// void cancelLesson_AsTeacher_WithoutPermission_ShouldReturnForbidden() throws
-// Exception {
-// when(lessonSecurityService.isTeacherInLesson(anyLong())).thenReturn(false);
+                mockMvc.perform(put("/api/schedule/lessons/update/1")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(testLesson)))
+                                .andExpect(status().isUnauthorized());
 
-// mockMvc.perform(put("/api/schedule/lessons/cancel/1"))
-// .andExpect(status().isForbidden());
+                mockMvc.perform(delete("/api/schedule/lessons/delete/1"))
+                                .andExpect(status().isUnauthorized());
 
-// verify(lessonService, never()).cancelLesson(anyLong());
-// }
-
-// @Test
-// void getAllEndpoints_WithoutAuth_ShouldReturnUnauthorized() throws Exception
-// {
-// mockMvc.perform(get("/api/schedule/lessons/get/all"))
-// .andExpect(status().isUnauthorized());
-
-// mockMvc.perform(get("/api/schedule/lessons/get/assigned"))
-// .andExpect(status().isUnauthorized());
-
-// mockMvc.perform(post("/api/schedule/lessons/create"))
-// .andExpect(status().isUnauthorized());
-
-// mockMvc.perform(put("/api/schedule/lessons/update/1"))
-// .andExpect(status().isUnauthorized());
-
-// mockMvc.perform(delete("/api/schedule/lessons/delete/1"))
-// .andExpect(status().isUnauthorized());
-
-// mockMvc.perform(put("/api/schedule/lessons/cancel/1"))
-// .andExpect(status().isUnauthorized());
-// }
-// }
+                mockMvc.perform(put("/api/schedule/lessons/cancel/1"))
+                                .andExpect(status().isUnauthorized());
+        }
+}

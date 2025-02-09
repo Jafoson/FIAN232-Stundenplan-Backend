@@ -1,5 +1,6 @@
 package de.bbs2wob.pixeldesaster.Stundenplan.service;
 
+import de.bbs2wob.pixeldesaster.Stundenplan.enums.RoleType;
 import de.bbs2wob.pixeldesaster.Stundenplan.model.Lesson;
 import de.bbs2wob.pixeldesaster.Stundenplan.model.User;
 import de.bbs2wob.pixeldesaster.Stundenplan.repository.LessonRepository;
@@ -35,7 +36,14 @@ public class LessonService {
         User user = userRepository.findByEmail(username)
                 .orElseThrow(() -> new UsernameNotFoundException("Benutzer nicht gefunden"));
 
-        return lessonRepository.findLessonsForTeacher(user.getId());
+        boolean isTeacher = user.getRoles().stream()
+                .anyMatch(role -> role.getName().equals(RoleType.TEACHER.name()));
+
+        if (isTeacher) {
+            return lessonRepository.findLessonsForTeacher(user.getId());
+        } else {
+            return lessonRepository.findLessonsForStudent(user.getId());
+        }
     }
 
     public Lesson createLesson(Lesson lesson) {

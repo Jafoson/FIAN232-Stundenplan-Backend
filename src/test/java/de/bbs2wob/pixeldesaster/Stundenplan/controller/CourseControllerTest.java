@@ -9,15 +9,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Arrays;
 import java.util.HashSet;
-import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -28,7 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestConfig.class)
-class CourseControllerTest {
+class CourseControllerTest extends BaseControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -36,7 +34,7 @@ class CourseControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockBean
+    @MockitoBean
     private CourseService courseService;
 
     private Course testCourse;
@@ -50,51 +48,36 @@ class CourseControllerTest {
         testCourse.setStudents(new HashSet<>());
         testCourse.setLessons(new HashSet<>());
         testCourse.setExams(new HashSet<>());
-    }
 
-    @Test
-    @WithMockUser(roles = "ADMIN")
-    void getAllCourses_ShouldReturnCourses() throws Exception {
-        List<Course> courses = Arrays.asList(testCourse);
-        when(courseService.getAllCourses()).thenReturn(courses);
-
-        mockMvc.perform(get("/api/schedule/courses/get/all"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(testCourse.getId()))
-                .andExpect(jsonPath("$[0].name").value(testCourse.getName()));
-    }
-
-    @Test
-    @WithMockUser(roles = { "STUDENTS", "TEACHER" })
-    void getAssignedCourses_ShouldReturnCourses() throws Exception {
-        List<Course> courses = Arrays.asList(testCourse);
-        when(courseService.getAssignedCourses()).thenReturn(courses);
-
-        mockMvc.perform(get("/api/schedule/courses/get/assigned"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(testCourse.getId()))
-                .andExpect(jsonPath("$[0].name").value(testCourse.getName()));
-    }
-
-    @Test
-    @WithMockUser(roles = "ADMIN")
-    void createCourse_ShouldCreateCourse() throws Exception {
+        // Mock standard service responses
+        when(courseService.getAllCourses()).thenReturn(Arrays.asList(testCourse));
+        when(courseService.getAssignedCourses()).thenReturn(Arrays.asList(testCourse));
         when(courseService.createCourse(any(Course.class))).thenReturn(testCourse);
-
-        mockMvc.perform(post("/api/schedule/courses/create")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(testCourse)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(testCourse.getId()))
-                .andExpect(jsonPath("$.name").value(testCourse.getName()));
-    }
-
-    @Test
-    @WithMockUser(roles = "ADMIN")
-    void updateCourse_ShouldUpdateCourse() throws Exception {
         when(courseService.updateCourse(eq(1L), any(Course.class))).thenReturn(testCourse);
+    }
 
-        mockMvc.perform(put("/api/schedule/courses/update/1")
+    @Test
+    void getAllCourses_ShouldReturnCourses() throws Exception {
+        mockMvc.perform(get("/api/schedule/courses/get/all")
+                .header("Authorization", getAdminToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(testCourse.getId()))
+                .andExpect(jsonPath("$[0].name").value(testCourse.getName()));
+    }
+
+    @Test
+    void getAssignedCourses_ShouldReturnCourses() throws Exception {
+        mockMvc.perform(get("/api/schedule/courses/get/assigned")
+                .header("Authorization", getStudentToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(testCourse.getId()))
+                .andExpect(jsonPath("$[0].name").value(testCourse.getName()));
+    }
+
+    @Test
+    void createCourse_ShouldCreateCourse() throws Exception {
+        mockMvc.perform(post("/api/schedule/courses/create")
+                .header("Authorization", getAdminToken())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(testCourse)))
                 .andExpect(status().isOk())
@@ -103,16 +86,27 @@ class CourseControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    void updateCourse_ShouldUpdateCourse() throws Exception {
+        mockMvc.perform(put("/api/schedule/courses/update/1")
+                .header("Authorization", getAdminToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(testCourse)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(testCourse.getId()))
+                .andExpect(jsonPath("$.name").value(testCourse.getName()));
+    }
+
+    @Test
     void deleteCourse_ShouldDeleteCourse() throws Exception {
-        mockMvc.perform(delete("/api/schedule/courses/delete/1"))
+        mockMvc.perform(delete("/api/schedule/courses/delete/1")
+                .header("Authorization", getAdminToken()))
                 .andExpect(status().isOk());
     }
 
     @Test
-    @WithMockUser(roles = "USER")
     void getAllCourses_ShouldReturnForbiddenForNonAdmin() throws Exception {
-        mockMvc.perform(get("/api/schedule/courses/get/all"))
+        mockMvc.perform(get("/api/schedule/courses/get/all")
+                .header("Authorization", getStudentToken()))
                 .andExpect(status().isForbidden());
     }
 

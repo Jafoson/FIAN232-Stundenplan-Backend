@@ -7,6 +7,7 @@ import de.bbs2wob.pixeldesaster.Stundenplan.repository.RoleRepository;
 import de.bbs2wob.pixeldesaster.Stundenplan.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
@@ -30,6 +31,7 @@ public class RoleAssignmentService {
      * @throws RuntimeException Wenn der Benutzer oder eine Rolle nicht gefunden
      *                          wird.
      */
+    @Transactional
     public User assignRolesToUser(String userEmail, RoleType... roleTypes) {
         // Benutzer anhand der E-Mail suchen
         Optional<User> optionalUser = userRepository.findByEmail(userEmail);

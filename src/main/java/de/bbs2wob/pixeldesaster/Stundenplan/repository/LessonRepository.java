@@ -15,4 +15,10 @@ public interface LessonRepository extends JpaRepository<Lesson, Long> {
             "JOIN c.teachers t " +
             "WHERE t.id = :teacherId)")
     List<Lesson> findLessonsForTeacher(@Param("teacherId") Long teacherId);
+
+    @Query("SELECT l FROM Lesson l WHERE l.course.id IN " +
+            "(SELECT DISTINCT c.id FROM Course c " +
+            "JOIN c.students s " +
+            "WHERE s.id = :studentId)")
+    List<Lesson> findLessonsForStudent(@Param("studentId") Long studentId);
 }

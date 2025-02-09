@@ -46,7 +46,7 @@ public class LessonController {
             @ApiResponse(responseCode = "403", description = "Nicht autorisiert")
     })
     @GetMapping("/get/assigned")
-    @PreAuthorize("hasRole('TEACHER')")
+    @PreAuthorize("hasAnyRole('TEACHER', 'STUDENTS')")
     public ResponseEntity<List<Lesson>> getAssignedLessons() {
         List<Lesson> lessons = lessonService.getAssignedLessons();
         return ResponseEntity.ok(lessons);
