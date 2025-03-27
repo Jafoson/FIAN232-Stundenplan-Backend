@@ -21,10 +21,6 @@ public class ClassEntity {
     @JoinTable(name = "class_students", joinColumns = @JoinColumn(name = "class_id"), inverseJoinColumns = @JoinColumn(name = "user_id"))
     private Set<User> students;
 
-    @ManyToMany
-    @JoinTable(name = "class_courses", joinColumns = @JoinColumn(name = "class_id"), inverseJoinColumns = @JoinColumn(name = "course_id"))
-    private Set<Course> courses;
-
     // 🔹 Konstruktoren
     public ClassEntity() {
     }
@@ -60,13 +56,5 @@ public class ClassEntity {
 
     public void setStudents(Set<User> students) {
         this.students = students;
-    }
-
-    public Set<Course> getCourses() {
-        return courses;
-    }
-
-    public void setCourses(Set<Course> courses) {
-        this.courses = courses;
     }
 }

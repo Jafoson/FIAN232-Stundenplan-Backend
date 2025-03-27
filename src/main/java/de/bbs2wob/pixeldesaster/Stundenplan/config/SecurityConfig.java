@@ -2,6 +2,7 @@ package de.bbs2wob.pixeldesaster.Stundenplan.config;
 
 import de.bbs2wob.pixeldesaster.Stundenplan.enums.RoleType;
 import de.bbs2wob.pixeldesaster.Stundenplan.security.JwtAuthenticationFilter;
+import de.bbs2wob.pixeldesaster.Stundenplan.security.JwtUtil;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -15,13 +16,18 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
-@EnableMethodSecurity(prePostEnabled = true) // Methode-Security aktivieren
+@EnableMethodSecurity(prePostEnabled = true, securedEnabled = true, jsr250Enabled = true)
 public class SecurityConfig {
 
-    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final JwtUtil jwtUtil;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
-        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+    public SecurityConfig(JwtUtil jwtUtil) {
+        this.jwtUtil = jwtUtil;
+    }
+
+    @Bean
+    public JwtAuthenticationFilter jwtAuthenticationFilter() {
+        return new JwtAuthenticationFilter(jwtUtil);
     }
 
     @Bean
@@ -29,30 +35,30 @@ public class SecurityConfig {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/**").permitAll() // Auth-Endpoints sind offen
-                        .requestMatchers("/swagger-ui/**").permitAll() // Swagger UI erlauben
-                        .requestMatchers("/v3/api-docs/**").permitAll() // OpenAPI Docs erlauben
-                        .requestMatchers("/api/admin/**").hasRole(RoleType.ADMIN.name()) // Nur Admins erlaubt
-                        .anyRequest().authenticated() // Alle anderen Endpunkte erfordern Authentifizierung
-                )
+                        .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/swagger-ui/**").permitAll()
+                        .requestMatchers("/v3/api-docs/**").permitAll()
+                        .requestMatchers("/api/admin/**").hasRole(RoleType.ADMIN.name())
+                        .requestMatchers("/api/schedule/lessons/**")
+                        .hasAnyRole(RoleType.ADMIN.name(), RoleType.TEACHER.name(), RoleType.STUDENTS.name())
+                        .anyRequest().authenticated())
                 .exceptionHandling(handling -> handling
                         .authenticationEntryPoint((_, response, _) -> {
                             response.setStatus(401);
                             response.getWriter().write("Unauthorized");
                         }))
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class); // JWT-Filter
-                                                                                                       // einfügen
+                .addFilterBefore(jwtAuthenticationFilter(), UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
 
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder(); // Starker Password-Encoder
+        return new BCryptPasswordEncoder();
     }
 
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
-        return configuration.getAuthenticationManager(); // Spring-Managed AuthenticationManager
+        return configuration.getAuthenticationManager();
     }
 }

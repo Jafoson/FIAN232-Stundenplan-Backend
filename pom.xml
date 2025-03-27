@@ -71,6 +71,12 @@
 			<version>5.2.3</version>
 		</dependency>
 
+		<!-- Jackson JSR310 Support -->
+		<dependency>
+			<groupId>com.fasterxml.jackson.datatype</groupId>
+			<artifactId>jackson-datatype-jsr310</artifactId>
+		</dependency>
+
 		<!-- ... other dependency elements ... -->
 			<dependency>
 				<groupId>org.springframework.boot</groupId>
@@ -113,7 +119,7 @@
 		<dependency>
 			<groupId>org.jetbrains</groupId>
 			<artifactId>annotations</artifactId>
-			<version>RELEASE</version>
+			<version>24.1.0</version>
 			<scope>compile</scope>
 		</dependency>
 

@@ -15,6 +15,7 @@ public class Lesson {
     private String name;
     private LocalDateTime startzeit;
     private LocalDateTime endzeit;
+    private boolean isCancelled;
 
     @ManyToOne
     @JoinColumn(name = "course_id", nullable = false)
@@ -25,18 +26,15 @@ public class Lesson {
     private Room room;
 
     @ManyToMany
-    @JoinTable(
-            name = "lesson_substitute_teachers",
-            joinColumns = @JoinColumn(name = "lesson_id"),
-            inverseJoinColumns = @JoinColumn(name = "user_id")
-    )
-    private Set<User> ersatzLehrer;
+    @JoinTable(name = "lesson_substitute_teachers", joinColumns = @JoinColumn(name = "lesson_id"), inverseJoinColumns = @JoinColumn(name = "user_id"))
+    private Set<User> substituteTeachers;
 
     @OneToMany(mappedBy = "lesson", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<Noted> noted;
 
     // 🔹 Konstruktoren
-    public Lesson() {}
+    public Lesson() {
+    }
 
     // 🔹 Getter & Setter
     public Long getId() {
@@ -87,12 +85,12 @@ public class Lesson {
         this.room = room;
     }
 
-    public Set<User> getErsatzLehrer() {
-        return ersatzLehrer;
+    public Set<User> getSubstituteTeachers() {
+        return substituteTeachers;
     }
 
-    public void setErsatzLehrer(Set<User> ersatzLehrer) {
-        this.ersatzLehrer = ersatzLehrer;
+    public void setSubstituteTeachers(Set<User> substituteTeachers) {
+        this.substituteTeachers = substituteTeachers;
     }
 
     public Set<Noted> getNoted() {
@@ -101,5 +99,13 @@ public class Lesson {
 
     public void setNoted(Set<Noted> noted) {
         this.noted = noted;
+    }
+
+    public boolean isCancelled() {
+        return isCancelled;
+    }
+
+    public void setCancelled(boolean isCancelled) {
+        this.isCancelled = isCancelled;
     }
 }
