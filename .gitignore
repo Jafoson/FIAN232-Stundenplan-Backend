@@ -1,0 +1,45 @@
+# Java
+*.class
+*.jar
+*.war
+*.ear
+*.db
+*.log
+
+# IntelliJ IDEA
+.idea/
+*.iml
+out/
+
+# Eclipse
+.project
+.classpath
+.settings/
+
+# Maven
+target/
+
+# Gradle
+.gradle/
+build/
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+
+# Spring Boot
+*.log
+
+# Weitere Log-Dateien
+*.out
+
+# H2 Datenbankdateien (falls genutzt)
+h2.log
+h2.db
+
+# Konfigurationsdateien für IDEs
+.vscode/
+
+# Sicherungsdateien
+*.bak
+*.swp
